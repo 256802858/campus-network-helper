@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}记录详情 · {{ record.record_no }}{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <a href="{{ url_for('student.records') }}">我的记录</a><span>›</span>
+  <span>记录详情</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <div>
+    <h4 class="mb-1">排查记录 {{ record.record_no }}</h4>
+    <span class="badge cn-badge-{{ record.status }}">{{ L.record_status.get(record.status, record.status) }}</span>
+    {% if record.self_resolved %}<span class="badge bg-success">自助解决</span>{% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('student.detect', record_id=record.id) }}">去检测排查</a>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('student.record_edit', record_id=record.id) }}">编辑</a>
+    <a class="btn btn-outline-warning btn-sm" href="{{ url_for('student.ticket_preview', record_id=record.id) }}">报修单</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>故障基本信息</strong></div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-4">故障时间</dt><dd class="col-8">{{ record.occur_time.strftime('%Y-%m-%d %H:%M') if record.occur_time else '—' }}</dd>
+          <dt class="col-4">地点</dt><dd class="col-8">{{ record.location_text or '—' }}</dd>
+          <dt class="col-4">网络类型</dt><dd class="col-8">{{ record.network_type or '—' }}</dd>
+          <dt class="col-4">故障现象</dt><dd class="col-8">{{ record.phenomenon_list|join('、') or '—' }}</dd>
+          <dt class="col-4">详细描述</dt><dd class="col-8">{{ record.fault_description or '—' }}</dd>
+          <dt class="col-4">影响范围</dt><dd class="col-8">{{ record.impact_scope or '—' }}</dd>
+          <dt class="col-4">已尝试操作</dt><dd class="col-8">{{ record.tried_action_list|join('、') or '无' }}</dd>
+          <dt class="col-4">对比环境</dt>
+          <dd class="col-8">
+            代理={{ '是' if record.env_proxy=='yes' else ('否' if record.env_proxy=='no' else '未填') }}，
+            VPN={{ '是' if record.env_vpn=='yes' else ('否' if record.env_vpn=='no' else '未填') }}，
+            已认证={{ '是' if record.env_authed=='yes' else ('否' if record.env_authed=='no' else '未填') }}，
+            手动DNS={{ '是' if record.env_manual_dns=='yes' else ('否' if record.env_manual_dns=='no' else '未填') }}，
+            热点正常={{ '是' if record.env_hotspot_ok=='yes' else ('否' if record.env_hotspot_ok=='no' else '未填') }}，
+            其他设备正常={{ '是' if record.env_other_device_ok=='yes' else ('否' if record.env_other_device_ok=='no' else '未填') }}
+          </dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>初步诊断</strong></div>
+      <div class="card-body">
+        {% if record.diagnosis_summary %}
+          <div class="cn-banner cn-banner-bad mb-3">{{ record.diagnosis_summary }}</div>
+        {% endif %}
+        {% if hits %}
+          <ul class="list-unstyled mb-0">
+          {% for h in hits %}
+            <li class="mb-2">
+              <strong>{{ loop.index }}. {{ h.cause_name }}</strong>
+              <span class="badge bg-{{ 'danger' if h.confidence=='high' else ('warning text-dark' if h.confidence=='medium' else 'secondary') }}">
+                {{ L.confidence.get(h.confidence, h.confidence) }}</span>
+              <div class="small text-muted">{{ h.evidence }}</div>
+              <div class="small">{{ h.suggestion }}</div>
+            </li>
+          {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mb-0">尚未生成诊断结论，请先执行检测。</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>检测明细</strong>（共 {{ checks|length }} 条）</div>
+      <div class="card-body p-0">
+        {% if checks %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0 align-middle">
+            <thead class="table-light"><tr><th>阶段</th><th>检测项</th><th>目标</th><th>结果</th><th>丢包</th><th>延迟</th></tr></thead>
+            <tbody>
+            {% for c in checks %}
+              <tr class="{{ 'table-danger' if c.abnormal_flag }}">
+                <td class="small">{{ '初测' if c.phase=='initial' else ('复测' if c.phase=='retest' else c.phase) }}
+                  {% if c.mode=='simulated' %}<span class="badge bg-warning text-dark">模拟</span>{% endif %}</td>
+                <td class="small">{{ L.check_type.get(c.check_type, c.check_type) }}</td>
+                <td class="small text-truncate" style="max-width:140px">{{ c.target or '—' }}</td>
+                <td class="small">{{ '正常' if c.success else '异常' }}</td>
+                <td class="small">{{ c.loss_percent }}%</td>
+                <td class="small">{{ c.avg_latency_ms if c.avg_latency_ms is not none else '—' }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<div class="p-3 text-muted small">尚无检测数据。</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>自查过程</strong></div>
+      <div class="card-body">
+        {% if logs %}
+          <ol class="mb-0 small">
+          {% for l in logs %}
+            <li class="mb-1">{{ l.step.step_name if l.step else '步骤' }} → <strong>{{ l.result_text }}</strong>
+              {% if l.user_note %}<span class="text-muted">（{{ l.user_note }}）</span>{% endif %}</li>
+          {% endfor %}
+          </ol>
+        {% else %}<p class="text-muted mb-0">尚未记录自查步骤。</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>复测结果</strong></div>
+      <div class="card-body small">
+        {% if access_changed %}<div class="alert alert-warning py-2 small">检测到接入方式可能已变化（如切换到手机热点），本次复检不作为校园网恢复依据，请切回原校园网后重新检测。</div>{% endif %}
+        初测对比：<strong>{{ L.check_result.get(compare_result, compare_result) }}</strong>
+        {% if compare_detail %}<span class="text-muted">（{{ compare_detail|length }} 项可对比）</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <strong>报修单</strong>
+        {% if ticket %}<span class="badge bg-success">{{ ticket.ticket_no }}</span>{% endif %}
+      </div>
+      <div class="card-body small">
+        {% if ticket %}
+          <p class="mb-1">状态：<span class="badge cn-badge-{{ ticket.status }}">{{ L.ticket_status.get(ticket.status, ticket.status) }}</span>
+            优先级：{{ L.priority.get(ticket.priority, ticket.priority) }}</p>
+          <a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('student.ticket_preview', record_id=record.id) }}">查看报修单</a>
+        {% else %}
+          <p class="text-muted mb-2">尚未生成报修单。</p>
+          <a class="btn btn-sm btn-warning" href="{{ url_for('student.ticket_preview', record_id=record.id) }}">去生成</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if ticket and processes %}
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>模拟管理端反馈</strong></div>
+      <div class="card-body small">
+        <ul class="list-unstyled mb-0">
+        {% for p in processes %}
+          <li class="mb-2 pb-2 border-bottom">
+            <div class="text-muted">{{ p.created_at.strftime('%m-%d %H:%M') }} ·
+              {{ L.ticket_status.get(p.from_status,'—') }} → {{ L.ticket_status.get(p.to_status, p.to_status) }}</div>
+            <div>{{ p.comment }}</div>
+          </li>
+        {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card cn-card mb-3">
+      <div class="card-header bg-white"><strong>故障截图</strong>（最多 3 张）</div>
+      <div class="card-body">
+        {% if attachments %}
+          <ul class="small mb-2">
+          {% for a in attachments %}<li>{{ a.file_name }} <span class="text-muted">({{ a.size_text }})</span></li>{% endfor %}
+          </ul>
+        {% endif %}
+        <form method="post" action="{{ url_for('student.upload', record_id=record.id) }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input class="form-control form-control-sm mb-2" type="file" name="screenshot" multiple accept=".png,.jpg,.jpeg">
+          <button class="btn btn-sm btn-outline-secondary" type="submit">上传</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

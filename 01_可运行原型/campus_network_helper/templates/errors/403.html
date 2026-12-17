@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}403 无权访问{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-3 text-muted">403</div>
+  <h4 class="mt-2">无权访问</h4>
+  <p class="text-muted">你的账号角色无权访问该页面，请返回本角色首页。</p>
+  <a class="btn btn-primary mt-2" href="{{ url_for('main.index') }}">返回首页</a>
+</div>
+{% endblock %}

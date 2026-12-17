@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}个人信息 · 校园网络故障报修辅助系统{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <span>个人信息</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card cn-card mt-4">
+      <div class="card-body p-4">
+        <h4 class="mb-3">个人信息</h4>
+        {% if current_user.is_admin %}
+          <div class="alert alert-info">当前为模拟管理端账号，资料只读。</div>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">用户名</label>
+              <input class="form-control" value="{{ current_user.username }}" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">学号</label>
+              <input class="form-control" value="{{ current_user.student_id or '（管理员无学号）' }}" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">姓名 <span class="text-danger">*</span></label>
+              <input class="form-control" name="real_name" value="{{ current_user.real_name }}"
+                     {{ 'disabled' if current_user.is_admin }}>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">手机号</label>
+              <input class="form-control" name="phone" value="{{ current_user.phone }}"
+                     {{ 'disabled' if current_user.is_admin }}>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">常用楼栋</label>
+              <input class="form-control" name="default_building" value="{{ current_user.default_building }}"
+                     {{ 'disabled' if current_user.is_admin }}>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">常用房间号</label>
+              <input class="form-control" name="default_room" value="{{ current_user.default_room }}"
+                     {{ 'disabled' if current_user.is_admin }}>
+            </div>
+          </div>
+          {% if not current_user.is_admin %}
+            <button class="btn btn-primary mt-4" type="submit">保存修改</button>
+          {% endif %}
+          <a class="btn btn-outline-secondary mt-4" href="{{ url_for('auth.password') }}">修改密码</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

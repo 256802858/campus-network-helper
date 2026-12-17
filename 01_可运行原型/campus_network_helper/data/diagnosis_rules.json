@@ -1,0 +1,179 @@
+{
+  "version": "1.0",
+  "note": "规则式诊断知识库最小集。conditions 由 services/diagnosis_engine.py 的通用解释器求值，支持 all/any/not 与 eq/ne/gt/gte/lt/lte/in。所有措辞均为『可能原因/初步判断/建议排查方向』，绝不承诺准确定位。",
+  "context_fields": {
+    "ip_valid": "本机是否获得有效 IPv4（非 169.254.x.x、非空）",
+    "gateway_ok": "默认网关是否可达",
+    "gateway_loss": "网关丢包率 0.0~1.0",
+    "public_ok": "至少一个白名单公网地址可达",
+    "public_loss_max": "公网检测最大丢包率",
+    "public_latency_max": "公网检测最大平均延迟(ms)",
+    "dns_all_ok": "全部白名单域名解析成功",
+    "dns_any_ok": "至少一个白名单域名解析成功",
+    "http_checked": "本次是否执行了 HTTP 检测",
+    "http_any_ok": "HTTP 检测至少一个成功",
+    "gateway_found": "是否解析到默认网关（区分『没拿到网关』与『网关 ping 不通』）",
+    "declared_access": "学生声明的当前接入方式：unknown/wlan/ethernet/hotspot",
+    "env_hotspot_ok": "采集时填写的『手机热点是否正常』",
+    "impact_multi": "影响范围是否为多设备/多房间/整栋",
+    "single_site_only": "是否仅个别网站异常",
+    "env_proxy": "是否开启代理",
+    "env_vpn": "是否开启 VPN"
+  },
+  "thresholds": {"high_loss": 0.2, "high_latency_ms": 200.0},
+  "rules": [
+    {
+      "code": "NO_VALID_IP",
+      "name": "本机未获得有效 IP 地址",
+      "confidence": "high",
+      "conditions": {"all": [{"field": "ip_valid", "op": "eq", "value": false}]},
+      "cause": "可能原因：DHCP 未分配到地址、网线或 Wi-Fi 未真正连上、或校园网认证尚未完成。",
+      "evidence": "本机 IP 为空或为 169.254.x.x 链路本地地址，且未取得默认网关。",
+      "suggestion": "建议排查方向：先确认网线/无线连接状态，再完成校园网认证；如仍无地址，记录现象生成报修单交由管理员核查接入端口。",
+      "recommend_ticket": true,
+      "priority_hint": "high"
+    },
+    {
+      "code": "GATEWAY_UNREACHABLE",
+      "name": "本机到接入网络异常（网关不可达）",
+      "confidence": "high",
+      "conditions": {"all": [
+        {"field": "ip_valid", "op": "eq", "value": true},
+        {"field": "gateway_ok", "op": "eq", "value": false},
+        {"field": "public_ok", "op": "eq", "value": false}
+      ]},
+      "cause": "可能原因：本机到房间接入端口/无线 AP 之间的链路异常，或接入侧设备故障。",
+      "evidence": "本机有有效 IP，但 ping 默认网关 100% 丢包，且公网地址同样不可达。",
+      "suggestion": "建议排查方向：重新连接网络、插拔网线、重启本机网卡；若同房间其他设备同样异常，可能是房间接入或楼层故障，建议生成报修单。",
+      "recommend_ticket": true,
+      "priority_hint": "high"
+    },
+    {
+      "code": "ACCESS_CHANGED_OR_ALTERNATIVE_NET",
+      "name": "接入方式可能已变化（当前可访问公网，但不代表校园网已恢复）",
+      "confidence": "medium",
+      "conditions": {"all": [
+        {"field": "public_ok", "op": "eq", "value": true},
+        {"field": "gateway_ok", "op": "eq", "value": false},
+        {"field": "dns_all_ok", "op": "eq", "value": true}
+      ]},
+      "cause": "初步判断：本机当前可以通过另一条链路（如手机热点）访问公网，但默认网关探测失败。可能是接入方式已切换、网关地址变化或网关不响应探测，并不代表校园网故障已经排除。",
+      "evidence": "公网地址可达、域名解析正常，但 ping 默认网关失败；三段链路中「网关 / 接入」段显示为未确定而非异常。",
+      "suggestion": "建议排查方向：先确认当前接入方式；如需判断校园网是否恢复，请切回原校园网（WLAN / 有线）后重新检测。用手机热点做对比测试属于人工判断，系统不会据此自动下结论，也不会据此判定「已恢复」。",
+      "recommend_ticket": false,
+      "priority_hint": "low"
+    },
+    {
+      "code": "GATEWAY_OK_PUBLIC_FAIL",
+      "name": "认证 / 出口 / 访问策略问题",
+      "confidence": "high",
+      "conditions": {"all": [
+        {"field": "gateway_ok", "op": "eq", "value": true},
+        {"field": "public_ok", "op": "eq", "value": false}
+      ]},
+      "cause": "可能原因：校园网未完成认证、出口链路异常或上网策略限制。",
+      "evidence": "网关可达，但两个白名单公网地址均不可达。",
+      "suggestion": "建议排查方向：确认是否已完成校园网认证、是否欠费或受限；用手机热点对比测试；若同区域多人均如此，建议生成报修单说明影响范围。",
+      "recommend_ticket": true,
+      "priority_hint": "high"
+    },
+    {
+      "code": "PUBLIC_OK_DNS_FAIL",
+      "name": "DNS 解析异常",
+      "confidence": "high",
+      "conditions": {"all": [
+        {"field": "public_ok", "op": "eq", "value": true},
+        {"field": "dns_all_ok", "op": "eq", "value": false}
+      ]},
+      "cause": "可能原因：本机 DNS 配置错误、DNS 服务器不可达，或代理 / VPN / 安全软件干扰了解析。",
+      "evidence": "公网 IP 可 ping 通，但白名单域名全部解析失败。",
+      "suggestion": "建议排查方向：检查是否手动改过 DNS、关闭代理或 VPN 后重试；系统不会自动修改 DNS，如需改动请自行在系统设置中操作或生成报修单。",
+      "recommend_ticket": true,
+      "priority_hint": "medium"
+    },
+    {
+      "code": "DNS_OK_HTTP_TIMEOUT",
+      "name": "目标站点 / 链路 / 浏览器侧异常",
+      "confidence": "medium",
+      "conditions": {"all": [
+        {"field": "public_ok", "op": "eq", "value": true},
+        {"field": "dns_any_ok", "op": "eq", "value": true},
+        {"field": "http_checked", "op": "eq", "value": true},
+        {"field": "http_any_ok", "op": "eq", "value": false}
+      ]},
+      "cause": "可能原因：目标站点临时不可用、链路中间设备拦截，或浏览器代理 / 插件设置问题。",
+      "evidence": "域名解析成功、公网可达，但白名单站点 HTTP 访问全部超时。",
+      "suggestion": "建议排查方向：换浏览器或无痕模式对比、检查浏览器代理设置、确认是否仅个别网站异常；保留检测结果供管理员参考。",
+      "recommend_ticket": true,
+      "priority_hint": "low"
+    },
+    {
+      "code": "HIGH_LOSS_LATENCY",
+      "name": "链路质量差（高丢包 / 高延迟）",
+      "confidence": "medium",
+      "conditions": {"all": [
+        {"field": "public_ok", "op": "eq", "value": true},
+        {"any": [
+          {"field": "public_loss_max", "op": "gte", "value": 0.2},
+          {"field": "public_latency_max", "op": "gte", "value": 200.0}
+        ]}
+      ]},
+      "cause": "可能原因：无线信号质量差、网络拥塞，或后台程序占用带宽。",
+      "evidence": "公网可通，但检测到明显丢包或延迟偏高。",
+      "suggestion": "建议排查方向：靠近 AP、切换到 5GHz 或有线、关闭占用带宽的后台程序后复测；观察复测结果是否改善。",
+      "recommend_ticket": true,
+      "priority_hint": "medium"
+    },
+    {
+      "code": "MULTI_DEVICE_SUSPECT",
+      "name": "区域 / 房间接入故障疑似",
+      "confidence": "medium",
+      "conditions": {"all": [{"field": "impact_multi", "op": "eq", "value": true}]},
+      "cause": "可能原因：并非本机单独问题，房间接入端口、楼层或区域网络设备存在故障。",
+      "evidence": "采集的影响范围显示同房间/同楼层多台设备或整栋楼同时异常。",
+      "suggestion": "建议排查方向：向同房间同学确认现象与范围，记录楼栋房间后生成报修单，便于管理员判断是否为区域性故障。",
+      "recommend_ticket": true,
+      "priority_hint": "high"
+    },
+    {
+      "code": "SINGLE_DEVICE_ONLY",
+      "name": "仅本机异常（终端侧问题疑似）",
+      "confidence": "low",
+      "conditions": {"all": [
+        {"field": "impact_multi", "op": "eq", "value": false},
+        {"any": [
+          {"field": "env_proxy", "op": "eq", "value": true},
+          {"field": "env_vpn", "op": "eq", "value": true},
+          {"field": "single_site_only", "op": "eq", "value": true}
+        ]}
+      ]},
+      "cause": "可能原因：本机网卡/驱动、代理或 DNS 配置、安全软件拦截等终端侧因素。",
+      "evidence": "影响范围为仅本机，且存在代理/VPN 或仅个别网站异常等终端侧线索。",
+      "suggestion": "建议排查方向：关闭代理/VPN 后复测、换浏览器对比、重启本机；系统不自动修改任何网络配置。",
+      "recommend_ticket": false,
+      "priority_hint": "low"
+    },
+    {
+      "code": "ALL_NORMAL",
+      "name": "未检测到明显异常",
+      "confidence": "high",
+      "conditions": {"all": [
+        {"field": "ip_valid", "op": "eq", "value": true},
+        {"field": "gateway_ok", "op": "eq", "value": true},
+        {"field": "public_ok", "op": "eq", "value": true},
+        {"field": "dns_all_ok", "op": "eq", "value": true},
+        {"field": "public_loss_max", "op": "lt", "value": 0.2},
+        {"field": "public_latency_max", "op": "lt", "value": 200.0},
+        {"not": {"all": [
+          {"field": "http_checked", "op": "eq", "value": true},
+          {"field": "http_any_ok", "op": "eq", "value": false}
+        ]}}
+      ]},
+      "cause": "初步判断：本次检测未发现明显异常，链路各段均可达且质量正常。",
+      "evidence": "本机 IP、网关连通性、公网连通性、DNS 解析四项均正常，丢包与延迟在阈值内。",
+      "suggestion": "建议排查方向：若仍有使用体感问题，可能是间歇性或应用层原因，可稍后复测；无需生成报修单。",
+      "recommend_ticket": false,
+      "priority_hint": "low"
+    }
+  ]
+}

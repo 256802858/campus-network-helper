@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑' if mode == 'edit' else '新建' }}排查记录 · 校园网络故障报修辅助系统{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <a href="{{ url_for('student.records') }}">我的记录</a><span>›</span>
+  <span>{{ '编辑排查' if mode == 'edit' else '新建排查' }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+{% set rec = record if record is defined and record else None %}
+{% set f = form %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <h4 class="mb-0">{{ '编辑排查记录' if mode == 'edit' else '新建排查记录' }}</h4>
+  {% if rec %}<span class="text-muted small">编号 {{ rec.record_no }}</span>{% endif %}
+</div>
+
+<form method="post" class="cn-card card p-4" data-once
+      action="{{ url_for('student.record_edit', record_id=rec.id) if rec else url_for('student.record_new') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <h6 class="cn-section">故障基本信息</h6>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label">故障时间 <span class="text-danger">*</span></label>
+      <input class="form-control" type="datetime-local" name="occur_time" required
+             value="{{ (rec.occur_time.strftime('%Y-%m-%dT%H:%M') if rec and rec.occur_time else (f.get('occur_time') or (now if now else ''))) }}">
+      <div class="form-text">默认当前时间，可改；不要填明显的未来时间。</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">楼栋 <span class="text-danger">*</span></label>
+      <input class="form-control" name="building" required
+             value="{{ rec.building if rec else (f.get('building') or current_user.default_building) }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">房间号 <span class="text-danger">*</span></label>
+      <input class="form-control" name="room" required
+             value="{{ rec.room if rec else (f.get('room') or current_user.default_room) }}">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">网络类型 <span class="text-danger">*</span></label>
+      <select class="form-select" name="network_type" required>
+        <option value="">请选择</option>
+        {% set cur_nt = rec.network_type if rec else f.get('network_type','') %}
+        {% for t in network_types %}
+          <option value="{{ t }}" {{ 'selected' if cur_nt == t }}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <h6 class="cn-section mt-4">故障现象（至少选一项）</h6>
+  {# GET 时 form 是普通 dict（无 getlist），POST 校验失败时是 request.form（有 getlist）#}
+  {% set cur_phen = (rec.phenomenon_list if rec else (f.getlist('phenomenon') if f.getlist is defined else [])) %}
+  <div class="row g-2">
+    {% for p in phenomena %}
+    <div class="col-md-6">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="phenomenon" value="{{ p }}"
+               id="ph{{ loop.index }}" {{ 'checked' if p in cur_phen }}>
+        <label class="form-check-label" for="ph{{ loop.index }}">{{ p }}</label>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="mt-2">
+    <input class="form-control" name="phenomenon_other" placeholder="若选择了「其他」，请在此补充具体现象"
+           value="{{ f.get('phenomenon_other','') }}">
+  </div>
+
+  <div class="mt-4">
+    <label class="form-label">详细描述 <span class="text-danger">*</span>（至少 10 字）</label>
+    <textarea class="form-control" name="fault_description" rows="3" required data-minlen="10"
+              placeholder="例：宿舍 Wi-Fi 显示已连接，但打开任何网页都转圈，重启电脑后仍然如此。">{{ rec.fault_description if rec else f.get('fault_description','') }}</textarea>
+  </div>
+
+  <div class="mt-4">
+    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse"
+            data-bs-target="#extraBox" aria-expanded="false" aria-controls="extraBox">
+      展开补充信息（选填）
+    </button>
+  </div>
+
+  <div class="collapse mt-3" id="extraBox">
+    <div class="card card-body p-3 mb-0">
+
+      <h6 class="cn-section">补充位置与影响</h6>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">校区</label>
+          <input class="form-control" name="campus" value="{{ rec.campus if rec else f.get('campus','') }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">楼层</label>
+          <input class="form-control" name="floor" value="{{ rec.floor if rec else f.get('floor','') }}">
+        </div>
+        <div class="col-md-7">
+          <label class="form-label">位置备注</label>
+          <input class="form-control" name="location_note" placeholder="如：靠窗床位、门口第二张桌子"
+                 value="{{ rec.location_note if rec else f.get('location_note','') }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">影响范围</label>
+          <select class="form-select" name="impact_scope">
+            {% set cur_scope = rec.impact_scope if rec else f.get('impact_scope','不确定') %}
+            {% for s in impacts %}
+              <option value="{{ s }}" {{ 'selected' if cur_scope == s }}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <h6 class="cn-section mt-4">对比环境信息（帮助判断是本机还是区域问题）</h6>
+      {% set env_rows = [
+        ('env_proxy','是否开启代理'), ('env_vpn','是否开启 VPN'), ('env_authed','是否已完成校园网认证'),
+        ('env_manual_dns','是否手动改过 DNS'), ('env_hotspot_ok','手机热点是否正常'),
+        ('env_other_device_ok','其他设备是否正常'), ('env_single_site_abnormal','是否仅个别网站异常')
+      ] %}
+      <div class="row g-3">
+        {% for key, label in env_rows %}
+        <div class="col-md-6 col-lg-4">
+          <label class="form-label small">{{ label }}</label>
+          {% set cur_val = (rec|attr(key) if rec else f.get(key, 'unknown')) %}
+          <select class="form-select form-select-sm" name="{{ key }}">
+            <option value="unknown" {{ 'selected' if cur_val in ['unknown','',none] }}>未填写/不确定</option>
+            <option value="yes" {{ 'selected' if cur_val == 'yes' }}>是</option>
+            <option value="no" {{ 'selected' if cur_val == 'no' }}>否</option>
+          </select>
+        </div>
+        {% endfor %}
+      </div>
+
+      <h6 class="cn-section mt-4">已尝试操作</h6>
+      {% set cur_tried = (rec.tried_action_list if rec else (f.getlist('tried_action') if f.getlist is defined else [])) %}
+      <div class="row g-2">
+        {% for t in tried_options %}
+        <div class="col-md-4 col-lg-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="tried_action" value="{{ t }}"
+                   id="tr{{ loop.index }}" {{ 'checked' if t in cur_tried }}>
+            <label class="form-check-label" for="tr{{ loop.index }}">{{ t }}</label>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <button class="btn btn-primary" type="submit">{{ '保存修改' if rec else '创建并去检测' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('student.record_detail', record_id=rec.id) if rec else url_for('student.home') }}">取消</a>
+  </div>
+  <p class="text-muted small mt-3 mb-0">截图附件可在创建后于记录详情页上传。</p>
+</form>
+{% endblock %}

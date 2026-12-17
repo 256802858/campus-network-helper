@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}统计 · 模拟管理端{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <a href="{{ url_for('admin.dashboard') }}">管理看板</a><span>›</span>
+  <span>统计</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <h4 class="mb-0">统计 <span class="badge bg-secondary align-middle">演示</span></h4>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.dashboard') }}">返回看板</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card cn-stat border-primary"><div class="card-body py-3">
+      <div class="cn-stat-num text-primary">{{ data.duration.avg_accept_min }}</div>
+      <div class="small text-muted">平均受理时长（分钟，样本 {{ data.duration.sample_accept }}）</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card cn-stat border-info"><div class="card-body py-3">
+      <div class="cn-stat-num text-info">{{ data.duration.avg_process_min }}</div>
+      <div class="small text-muted">平均处理时长（分钟，样本 {{ data.duration.sample_process }}）</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card cn-stat border-danger"><div class="card-body py-3">
+      <div class="cn-stat-num text-danger">{{ data.duration.overdue_count }}</div>
+      <div class="small text-muted">超时工单数</div>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card cn-stat border-success"><div class="card-body py-3">
+      <div class="cn-stat-num text-success">{{ data.cards.self_resolved }}</div>
+      <div class="small text-muted">自助解决数</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card cn-card"><div class="card-header bg-white"><strong>楼栋分布</strong></div>
+    <div class="card-body"><div id="c1" style="height:250px"></div></div></div></div>
+  <div class="col-lg-6"><div class="card cn-card"><div class="card-header bg-white"><strong>网络类型分布</strong></div>
+    <div class="card-body"><div id="c2" style="height:250px"></div></div></div></div>
+</div>
+
+<div class="card cn-card mt-3">
+  <div class="card-header bg-white"><strong>SLA 超时说明（演示规则）</strong></div>
+  <div class="card-body small text-muted">
+    待受理超过 2 小时、高优先级超过 4 小时、处理中超过 24 小时即标记为超时；工单列表中以红色行显示。
+    该规则用于课堂演示，不代表真实运维 SLA 标准。
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script>
+  var D = {{ data|tojson }};
+  function pie(id, series) {
+    var el = document.getElementById(id);
+    if (!el || typeof echarts === 'undefined') { if (el) el.innerHTML = '<p class="text-muted small">图表组件未加载（可能离线），数字卡片仍可用。</p>'; return; }
+    echarts.init(el).setOption({
+      tooltip: { trigger: 'item' },
+      legend: { bottom: 0, textStyle: { fontSize: 11 } },
+      series: [{ type: 'pie', radius: ['38%','62%'], center: ['50%','45%'],
+                 data: series.length ? series : [{name:'暂无数据', value:1}] }]
+    });
+  }
+  pie('c1', D.building_distribution);
+  pie('c2', D.network_distribution);
+</script>
+{% endblock %}

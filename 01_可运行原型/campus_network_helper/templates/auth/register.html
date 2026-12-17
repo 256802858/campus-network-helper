@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}注册 · 校园网络故障报修辅助系统{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card cn-card mt-4">
+      <div class="card-body p-4">
+        <h4 class="mb-1">注册学生账号</h4>
+        <p class="text-muted small mb-4">带 <span class="text-danger">*</span> 为必填。密码使用加盐哈希存储，不会明文保存。</p>
+        <form method="post" action="{{ url_for('auth.register') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">用户名 <span class="text-danger">*</span></label>
+              <input class="form-control" name="username" value="{{ form.get('username','') }}" required
+                     placeholder="3~20 位字母/数字/下划线">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">姓名 <span class="text-danger">*</span></label>
+              <input class="form-control" name="real_name" value="{{ form.get('real_name','') }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">学号 <span class="text-danger">*</span></label>
+              <input class="form-control" name="student_id" value="{{ form.get('student_id','') }}" required
+                     placeholder="4~20 位字母/数字">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">手机号</label>
+              <input class="form-control" name="phone" value="{{ form.get('phone','') }}"
+                     placeholder="11 位手机号，可留空">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">常用楼栋</label>
+              <input class="form-control" name="default_building" value="{{ form.get('default_building','') }}"
+                     placeholder="如 3号楼">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">常用房间号</label>
+              <input class="form-control" name="default_room" value="{{ form.get('default_room','') }}"
+                     placeholder="如 512">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">密码 <span class="text-danger">*</span></label>
+              <input class="form-control" type="password" name="password" required placeholder="至少 6 位">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">确认密码 <span class="text-danger">*</span></label>
+              <input class="form-control" type="password" name="confirm" required>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-4" type="submit">注册</button>
+          <a class="btn btn-link" href="{{ url_for('auth.login') }}">已有账号，去登录</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

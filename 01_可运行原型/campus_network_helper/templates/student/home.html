@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}我的首页 · 校园网络故障报修辅助系统{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <span>我的首页</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <div>
+    <h4 class="mb-1">你好，{{ current_user.display_name }}</h4>
+    <p class="text-muted small mb-0">发现网络故障？先做一次自助排查，能解决就自己搞定，解决不了生成一份规范的报修单。</p>
+  </div>
+  <div>
+    <a class="btn btn-primary" href="{{ url_for('student.record_new') }}">＋ 新建排查记录</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('我的记录', stats.total, 'primary'),
+    ('草稿', stats.draft, 'secondary'),
+    ('排查中', stats.checking, 'info'),
+    ('自助解决', stats.self_resolved, 'success'),
+    ('已生成报修单', stats.ticket_generated, 'warning')
+  ] %}
+  {% for name, value, color in cards %}
+  <div class="col-6 col-md">
+    <div class="card cn-stat border-{{ color }}">
+      <div class="card-body py-3">
+        <div class="cn-stat-num text-{{ color }}">{{ value }}</div>
+        <div class="small text-muted">{{ name }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card cn-card">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <strong>最近记录</strong>
+    <a class="small" href="{{ url_for('student.records') }}">查看全部</a>
+  </div>
+  <div class="card-body p-0">
+    {% if recent %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr><th>编号</th><th>地点</th><th>网络类型</th><th>状态</th><th>创建时间</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for r in recent %}
+          <tr>
+            <td class="text-nowrap">{{ r.record_no }}</td>
+            <td>{{ r.location_text or '—' }}</td>
+            <td>{{ r.network_type or '—' }}</td>
+            <td><span class="badge cn-badge-{{ r.status }}">{{ L.record_status.get(r.status, r.status) }}</span></td>
+            <td class="text-nowrap small text-muted">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('student.record_detail', record_id=r.id) }}">详情</a>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-muted">
+      还没有排查记录。<a href="{{ url_for('student.record_new') }}">现在新建一条</a>。
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

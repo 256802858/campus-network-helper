@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}报修单预览 · {{ record.record_no }}{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <a href="{{ url_for('student.records') }}">我的记录</a><span>›</span>
+  <a href="{{ url_for('student.detect', record_id=record.id) }}">检测排查</a><span>›</span>
+  <span>报修单</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <div>
+    <h4 class="mb-1">报修单预览</h4>
+    <div class="text-muted small">{{ record.record_no }} · {{ record.location_text }}</div>
+  </div>
+</div>
+
+{% if missing %}
+<div class="alert alert-warning">
+  <strong>还缺这些内容，建议补齐后再生成：</strong>
+  <ul class="mb-0">{% for m in missing %}<li>{{ m }}</li>{% endfor %}</ul>
+  <div class="small mt-1">你仍可先预览；缺失项会在报修单中显示为「未填写」，不影响保存。</div>
+</div>
+{% endif %}
+
+<div class="card cn-card mb-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <strong>报修单全文（预览与导出内容一致）</strong>
+    {% if ticket %}<span class="badge bg-success">已生成 {{ ticket.ticket_no }}</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <pre class="cn-ticket" id="ticketText">{{ ticket_text }}</pre>
+  </div>
+</div>
+
+<div class="card cn-card mb-4">
+  <div class="card-body d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-primary" type="button" id="copyBtn">一键复制</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('student.ticket_export_txt', record_id=record.id) }}">导出 TXT</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('student.ticket_export_docx', record_id=record.id) }}">导出 Word</a>
+    {% if not ticket %}
+    <form method="post" action="{{ url_for('student.ticket_save', record_id=record.id) }}" class="d-inline ms-auto">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">确认保存并转入模拟管理端</button>
+    </form>
+    {% else %}
+    <span class="text-muted small ms-auto align-self-center">已保存，学生端可在「记录详情」查看管理端模拟反馈。</span>
+    {% endif %}
+  </div>
+  <div class="card-footer bg-white text-muted small">
+    说明：系统不接入学校真实维修平台，生成的报修单需由你自行通过其他渠道提交给管理员。
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var btn = document.getElementById('copyBtn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var text = document.getElementById('ticketText').innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = '已复制 ✓';
+          setTimeout(function () { btn.textContent = '一键复制'; }, 1500);
+        }, function () { fallback(text); });
+      } else { fallback(text); }
+    });
+  }
+  function fallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); btn.textContent = '已复制 ✓'; } catch (e) { alert('复制失败，请手动选择文本复制'); }
+    document.body.removeChild(ta);
+  }
+</script>
+{% endblock %}

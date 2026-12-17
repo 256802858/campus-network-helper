@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}400 请求无效{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-3 text-muted">400</div>
+  <h4 class="mt-2">请求无效</h4>
+  <p class="text-muted">表单安全校验失败或请求格式不正确，请刷新页面后重试。</p>
+  <a class="btn btn-primary mt-2" href="{{ url_for('main.index') }}">返回首页</a>
+</div>
+{% endblock %}

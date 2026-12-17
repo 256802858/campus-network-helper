@@ -1,0 +1,207 @@
+/* =====================================================================
+   style.css —— 本地样式（断网兜底）
+   Bootstrap 走 CDN，仅影响外观；本文件保证「断网时页面仍可用、链路图仍可读」。
+   重点实现：仿 Windows 网络测试的三段式链路示意（终端 — 网关 — Internet）。
+   ===================================================================== */
+
+:root {
+  --cn-ok: #1f9d55;
+  --cn-bad: #d9363e;
+  --cn-unknown: #9aa5b1;
+  --cn-line: #c7ced6;
+  --cn-bg: #f5f7fa;
+}
+
+body {
+  background: var(--cn-bg);
+  font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: #23272f;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.cn-main { flex: 1 0 auto; padding-bottom: 40px; }
+
+/* ---------------- 导航与页脚 ---------------- */
+.cn-navbar { background: linear-gradient(90deg, #1b4b8f, #2a6bb5); }
+.cn-logo { font-weight: 700; }
+.cn-role { background: rgba(255, 255, 255, .22); font-weight: 400; }
+.cn-footer {
+  flex-shrink: 0;
+  background: #fff;
+  border-top: 1px solid #e3e8ef;
+  padding: 16px 0;
+  text-align: center;
+  font-size: 13px;
+}
+
+/* ---------------- 卡片与统计 ---------------- */
+.cn-card { border: 1px solid #e3e8ef; border-radius: 10px; box-shadow: 0 1px 3px rgba(16, 24, 40, .04); }
+.cn-stat { border-left-width: 4px !important; border-radius: 8px; }
+.cn-stat-num { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.cn-section {
+  font-size: 14px; font-weight: 700; color: #1b4b8f;
+  padding-left: 10px; border-left: 3px solid #2a6bb5;
+}
+
+/* ---------------- 状态徽章配色 ---------------- */
+.badge.cn-badge-draft { background: #6c757d; }
+.badge.cn-badge-checking { background: #0d6efd; }
+.badge.cn-badge-self_resolved { background: #198754; }
+.badge.cn-badge-pending_ticket { background: #d97706; }
+.badge.cn-badge-ticket_generated { background: #b45309; }
+.badge.cn-badge-archived { background: #495057; }
+.badge.cn-badge-pending { background: #d97706; }
+.badge.cn-badge-accepted { background: #0dcaf0; color: #063b45; }
+.badge.cn-badge-processing { background: #0d6efd; }
+.badge.cn-badge-need_info { background: #6f42c1; }
+.badge.cn-badge-wait_accept { background: #fd7e14; }
+.badge.cn-badge-finished { background: #198754; }
+.badge.cn-badge-closed { background: #495057; }
+
+/* ---------------- 风险等级 ---------------- */
+.badge.cn-risk-L0 { background: #e9ecef; color: #495057; }
+.badge.cn-risk-L1 { background: #d1e7dd; color: #0f5132; }
+.badge.cn-risk-L2 { background: #fff3cd; color: #664d03; }
+.badge.cn-risk-L3 { background: #f8d7da; color: #842029; }
+
+/* =====================================================================
+   三段式链路示意：终端 — 网关 — Internet
+   ===================================================================== */
+.cn-chain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.cn-node {
+  flex: 0 0 auto;
+  min-width: 104px;
+  border: 2px solid var(--cn-unknown);
+  border-radius: 10px;
+  padding: 10px 8px 8px;
+  text-align: center;
+  background: #fff;
+  transition: all .2s ease;
+}
+.cn-node-icon { font-size: 24px; line-height: 1.1; }
+.cn-node-name { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.cn-node-status { font-size: 12px; margin-top: 2px; }
+
+.cn-node.cn-ok { border-color: var(--cn-ok); background: #eaf7ef; }
+.cn-node.cn-ok .cn-node-status { color: var(--cn-ok); font-weight: 700; }
+.cn-node.cn-bad { border-color: var(--cn-bad); background: #fdecee; }
+.cn-node.cn-bad .cn-node-status { color: var(--cn-bad); font-weight: 700; }
+.cn-node.cn-unknown { border-color: var(--cn-unknown); background: #f3f5f7; }
+.cn-node.cn-unknown .cn-node-status { color: #6b7684; }
+
+.cn-link {
+  flex: 1 1 28px;
+  min-width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cn-line);
+  position: relative;
+}
+.cn-link::after {
+  content: "";
+  position: absolute;
+  right: -1px; top: 50%;
+  transform: translateY(-50%);
+  border-left: 8px solid currentColor;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  color: inherit;
+}
+.cn-link.cn-link-ok { background: var(--cn-ok); color: var(--cn-ok); }
+.cn-link.cn-link-bad { background: var(--cn-bad); color: var(--cn-bad); }
+.cn-link.cn-link-unknown { background: var(--cn-line); color: var(--cn-line); }
+
+/* ---------------- 结论横幅 ---------------- */
+.cn-banner {
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 15px;
+  border: 1px solid transparent;
+}
+.cn-banner-ok { background: #eaf7ef; border-color: #b7e4c7; color: #14603a; }
+.cn-banner-bad { background: #fdecee; border-color: #f5b5bb; color: #8a1f26; }
+
+/* ---------------- 命令展示 ---------------- */
+.cn-cmd {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.cn-cmd code { color: #7dd3fc; background: transparent; }
+
+/* ---------------- 报修单等宽文本 ---------------- */
+.cn-ticket {
+  background: #fbfcfd;
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  padding: 16px;
+  font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 560px;
+  overflow: auto;
+  margin: 0;
+}
+
+/* ---------------- 移动端适配 ---------------- */
+@media (max-width: 576px) {
+  .cn-chain { justify-content: flex-start; padding: 12px 2px; }
+  .cn-node { min-width: 88px; padding: 8px 4px; }
+  .cn-node-icon { font-size: 20px; }
+  .cn-node-name { font-size: 12px; }
+  .cn-stat-num { font-size: 22px; }
+  .cn-ticket { font-size: 11.5px; max-height: 420px; }
+}
+
+/* =====================================================================
+   D 阶段追加：面包屑（cn-crumb）与三步进度条（cn-steps）
+   ===================================================================== */
+.cn-crumb {
+  font-size: 13px;
+  color: #6b7684;
+  margin: 12px 0 4px;
+}
+.cn-crumb a { color: #2a6bb5; text-decoration: none; }
+.cn-crumb a:hover { text-decoration: underline; }
+.cn-crumb span { margin: 0 6px; }
+
+.cn-steps {
+  display: flex;
+  list-style: none;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.cn-steps li {
+  background: #eef1f5;
+  color: #4b5563;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cn-steps li.cn-step-active { background: #2a6bb5; color: #fff; }
+.cn-steps li.cn-step-done { background: #eaf7ef; color: #14603a; }
+
+/* 面包屑与步骤条的移动端适配 */
+@media (max-width: 576px) {
+  .cn-crumb { margin: 8px 0 4px; }
+  .cn-steps li { padding: 5px 12px; font-size: 12px; }
+}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}工单列表 · 模拟管理端{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <a href="{{ url_for('admin.dashboard') }}">管理看板</a><span>›</span>
+  <span>工单列表</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+  <h4 class="mb-0">工单列表 <span class="badge bg-secondary align-middle">模拟</span></h4>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.dashboard') }}">返回看板</a>
+</div>
+
+<form class="card cn-card card-body mb-3" method="get">
+  <div class="row g-2">
+    <div class="col-md-2">
+      <label class="form-label small mb-1">状态</label>
+      <select class="form-select form-select-sm" name="status">
+        <option value="">全部</option>
+        {% for val, txt in [('pending','待受理'),('accepted','已受理'),('processing','处理中'),('need_info','需补充信息'),('wait_accept','待验收'),('finished','已完成'),('closed','已关闭')] %}
+        <option value="{{ val }}" {{ 'selected' if filters.status==val }}>{{ txt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">优先级</label>
+      <select class="form-select form-select-sm" name="priority">
+        <option value="">全部</option>
+        {% for val, txt in [('high','高'),('medium','中'),('low','低')] %}
+        <option value="{{ val }}" {{ 'selected' if filters.priority==val }}>{{ txt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">楼栋</label>
+      <input class="form-control form-control-sm" name="building" value="{{ filters.building }}" placeholder="如 3号楼">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">网络类型</label>
+      <select class="form-select form-select-sm" name="network_type">
+        <option value="">全部</option>
+        {% for t in ['校园Wi-Fi','宿舍有线','实验室','手机热点','运营商宽带','其他'] %}
+        <option value="{{ t }}" {{ 'selected' if filters.network_type==t }}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">诊断标签</label>
+      <select class="form-select form-select-sm" name="diagnosis">
+        <option value="">全部</option>
+        {% for code in ['NO_VALID_IP','GATEWAY_UNREACHABLE','GATEWAY_OK_PUBLIC_FAIL','PUBLIC_OK_DNS_FAIL','DNS_OK_HTTP_TIMEOUT','HIGH_LOSS_LATENCY','MULTI_DEVICE_SUSPECT','SINGLE_DEVICE_ONLY','ALL_NORMAL'] %}
+        <option value="{{ code }}" {{ 'selected' if filters.diagnosis==code }}>{{ code }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">报修人</label>
+      <input class="form-control form-control-sm" name="reporter" value="{{ filters.reporter }}" placeholder="用户名/姓名">
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="overdue" value="1" id="ovd"
+               {{ 'checked' if filters.overdue=='1' }}>
+        <label class="form-check-label small" for="ovd">只看超时</label>
+      </div>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button class="btn btn-primary btn-sm w-100" type="submit">筛选</button>
+    </div>
+  </div>
+</form>
+
+<div class="card cn-card">
+  <div class="card-body p-0">
+    {% if tickets %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr><th>编号</th><th>报修人</th><th>楼栋/房间</th><th>网络类型</th><th>诊断标签</th><th>优先级</th><th>状态</th><th>超时</th><th></th></tr>
+        </thead>
+        <tbody>
+        {% for t in tickets %}
+          <tr class="{{ 'table-danger' if t.is_overdue }}">
+            <td class="text-nowrap small">{{ t.ticket_no }}</td>
+            <td class="small">{{ t.user.display_name if t.user else '—' }}<br>
+              <span class="text-muted">{{ t.user.student_id if t.user else '' }}</span></td>
+            <td class="small">{{ t.fault_record.building if t.fault_record else '—' }} / {{ t.fault_record.room if t.fault_record else '' }}</td>
+            <td class="small">{{ t.fault_record.network_type if t.fault_record else '—' }}</td>
+            <td class="small">{{ t.fault_record.main_cause_code if t.fault_record else '—' }}</td>
+            <td><span class="badge bg-{{ 'danger' if t.priority=='high' else ('warning text-dark' if t.priority=='medium' else 'secondary') }}">
+              {{ L.priority.get(t.priority, t.priority) }}</span></td>
+            <td><span class="badge cn-badge-{{ t.status }}">{{ L.ticket_status.get(t.status, t.status) }}</span></td>
+            <td>{% if t.is_overdue %}<span class="badge bg-danger">超时</span>{% else %}<span class="text-muted small">—</span>{% endif %}</td>
+            <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.ticket_detail', ticket_id=t.id) }}">详情</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="p-4 text-center text-muted">没有符合条件的工单。</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if pagination and pagination.pages > 1 %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% for p in pagination.iter_pages() %}
+      {% if p %}
+      <li class="page-item {{ 'active' if p == pagination.page }}">
+        <a class="page-link" href="{{ url_for('admin.tickets', page=p, **filters) }}">{{ p }}</a>
+      </li>
+      {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

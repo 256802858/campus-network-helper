@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}管理看板 · 模拟管理端{% endblock %}
+{% block breadcrumb %}
+<nav class="cn-crumb" aria-label="breadcrumb">
+  <a href="{{ url_for('main.index') }}">首页</a><span>›</span>
+  <span>管理看板</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="mt-4 mb-3">
+  <h4 class="mb-1">管理看板 <span class="badge bg-secondary align-middle">模拟管理端</span></h4>
+  <p class="text-muted small mb-0">仅用于课程设计演示报修单档案、状态流转与统计，不等同于真实维修平台，不产生任何真实通知或投递。</p>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('待受理', data.cards.pending, 'warning'),
+    ('已受理', data.cards.accepted, 'info'),
+    ('处理中', data.cards.processing, 'primary'),
+    ('已完成', data.cards.finished, 'success'),
+    ('超时', data.cards.overdue, 'danger'),
+    ('自助解决', data.cards.self_resolved, 'secondary'),
+    ('报修单总数', data.cards.ticket_generated, 'dark'),
+    ('排查记录', data.cards.total_records, 'secondary')
+  ] %}
+  {% for name, value, color in cards %}
+  <div class="col-6 col-md-3">
+    <div class="card cn-stat border-{{ color }}">
+      <div class="card-body py-3">
+        <div class="cn-stat-num text-{{ color }}">{{ value }}</div>
+        <div class="small text-muted">{{ name }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card cn-card">
+      <div class="card-header bg-white"><strong>工单状态分布</strong></div>
+      <div class="card-body">
+        <div id="chartStatus" style="width:100%;height:260px">
+          <noscript><p class="text-muted small">图表需 JS；数字卡片仍可用。</p></noscript>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card cn-card">
+      <div class="card-header bg-white"><strong>近 7 天趋势</strong></div>
+      <div class="card-body">
+        <div id="chartTrend" style="width:100%;height:260px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-3">
+  <div class="col-lg-6">
+    <div class="card cn-card">
+      <div class="card-header bg-white"><strong>故障类型分布</strong></div>
+      <div class="card-body"><div id="chartFault" style="width:100%;height:240px"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card cn-card">
+      <div class="card-header bg-white"><strong>诊断标签分布</strong></div>
+      <div class="card-body"><div id="chartDiag" style="width:100%;height:240px"></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/echarts.min.js') }}"></script>
+<script>
+  var D = {{ data|tojson }};
+  function pie(id, series) {
+    var el = document.getElementById(id);
+    if (!el || typeof echarts === 'undefined') { if (el) el.innerHTML = '<p class="text-muted small">图表组件未加载（可能离线），数字卡片仍可用。</p>'; return; }
+    var c = echarts.init(el);
+    c.setOption({
+      tooltip: { trigger: 'item' },
+      legend: { bottom: 0, textStyle: { fontSize: 11 } },
+      series: [{ type: 'pie', radius: ['38%','62%'], center: ['50%','45%'],
+                 data: series.length ? series : [{name:'暂无数据', value:1}],
+                 label: { fontSize: 11 } }]
+    });
+  }
+  pie('chartStatus', D.status_distribution.map(function(x){return {name: x.name, value: x.value};}));
+  pie('chartFault', D.fault_type_distribution);
+  pie('chartDiag', D.diagnosis_distribution);
+  (function trend() {
+    var el = document.getElementById('chartTrend');
+    if (!el || typeof echarts === 'undefined') { if (el) el.innerHTML = '<p class="text-muted small">图表组件未加载（可能离线）。</p>'; return; }
+    var c = echarts.init(el);
+    c.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['报修单', '排查记录'] },
+      xAxis: { type: 'category', data: D.trend.map(function(x){return x.date;}) },
+      yAxis: { type: 'value', minInterval: 1 },
+      series: [
+        { name: '报修单', type: 'line', smooth: true, data: D.trend.map(function(x){return x.tickets;}) },
+        { name: '排查记录', type: 'line', smooth: true, data: D.trend.map(function(x){return x.records;}) }
+      ]
+    });
+  })();
+</script>
+{% endblock %}

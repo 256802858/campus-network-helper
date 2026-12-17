@@ -1,0 +1,149 @@
+{
+  "version": "1.0",
+  "note": "模拟故障场景库 S1~S7。payload 只提供原始检测结果，真实/模拟两条路径都会经过 services/detector.py 的 build_result() 补齐链路状态、结论横幅与扁平检测项，保证下游诊断与报修单逻辑完全一致。http_check 数组非空表示该场景包含 HTTP 检测。",
+  "scenarios": [
+    {
+      "code": "S1",
+      "name": "全部正常（网好时的基线）",
+      "description": "本机获得有效 IP，网关、公网、DNS 均正常。用于证明真实检测在网好时链路会亮绿、结论为『未检测到明显异常』。",
+      "expected_cause": "ALL_NORMAL",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "192.168.1.100", "mask": "255.255.255.0", "gateway": "192.168.1.1", "dns": ["223.5.5.5", "114.114.114.114"], "adapter": "WLAN", "connected": true, "valid": true, "raw_output": "（模拟数据）ipconfig /all 摘要：WLAN 已连接，IPv4 192.168.1.100"},
+        "gateway_ping": {"target": "192.168.1.1", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 3.2, "max_ms": 6.0, "min_ms": 1.0, "raw_output": "（模拟数据）来自 192.168.1.1 的回复：时间=2ms TTL=64"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 12.5, "max_ms": 18.0, "min_ms": 9.0, "raw_output": "（模拟数据）来自 223.5.5.5 的回复：时间=12ms TTL=116"},
+          {"target": "114.114.114.114", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 15.3, "max_ms": 21.0, "min_ms": 11.0, "raw_output": "（模拟数据）来自 114.114.114.114 的回复：时间=15ms TTL=87"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": true, "resolved_ip": "39.156.66.10", "elapsed_ms": 18.2, "reason": ""},
+          {"domain": "www.qq.com", "success": true, "resolved_ip": "123.151.137.18", "elapsed_ms": 21.7, "reason": ""}
+        ],
+        "http_check": []
+      }
+    },
+    {
+      "code": "S2",
+      "name": "本机无有效 IP（169.254 自动地址）",
+      "description": "DHCP 未分配到地址，本机是 169.254.x.x 链路本地地址，无法获取网关。常见于网线松动、Wi-Fi 未真正连上、认证未完成。",
+      "expected_cause": "NO_VALID_IP",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "169.254.22.31", "mask": "255.255.0.0", "gateway": "", "dns": [], "adapter": "WLAN", "connected": true, "valid": false, "raw_output": "（模拟数据）ipconfig /all 摘要：自动配置 IPv4 地址 169.254.22.31，无默认网关"},
+        "gateway_ping": {"target": "", "success": false, "sent": 0, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）未获取到默认网关，跳过网关连通性检测"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）请求超时。"},
+          {"target": "114.114.114.114", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）请求超时。"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "解析超时"},
+          {"domain": "www.qq.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "解析超时"}
+        ],
+        "http_check": []
+      }
+    },
+    {
+      "code": "S3",
+      "name": "网关不可达（本机到接入层异常）",
+      "description": "本机有有效 IP，但 ping 默认网关 100% 丢包。疑似网线/Wi-Fi 接入、房间端口或接入交换机侧问题。",
+      "expected_cause": "GATEWAY_UNREACHABLE",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "192.168.1.100", "mask": "255.255.255.0", "gateway": "192.168.1.1", "dns": ["223.5.5.5"], "adapter": "以太网", "connected": true, "valid": true, "raw_output": "（模拟数据）ipconfig /all 摘要：以太网 已连接，默认网关 192.168.1.1"},
+        "gateway_ping": {"target": "192.168.1.1", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）PING 192.168.1.1：请求超时 ×4，丢失 = 4 (100% 丢失)"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）请求超时。"},
+          {"target": "114.114.114.114", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）请求超时。"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "解析超时"},
+          {"domain": "www.qq.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "解析超时"}
+        ],
+        "http_check": []
+      }
+    },
+    {
+      "code": "S4",
+      "name": "网关可达但公网不可达",
+      "description": "能 ping 通网关，但两个白名单公网地址全部不可达。疑似校园网未认证、出口策略或上游链路问题。",
+      "expected_cause": "GATEWAY_OK_PUBLIC_FAIL",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "10.20.3.45", "mask": "255.255.255.0", "gateway": "10.20.3.1", "dns": ["202.114.1.1"], "adapter": "WLAN", "connected": true, "valid": true, "raw_output": "（模拟数据）ipconfig /all 摘要：WLAN 已连接，默认网关 10.20.3.1"},
+        "gateway_ping": {"target": "10.20.3.1", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 2.1, "max_ms": 4.0, "min_ms": 1.0, "raw_output": "（模拟数据）来自 10.20.3.1 的回复：时间=2ms TTL=64"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）请求超时。"},
+          {"target": "114.114.114.114", "success": false, "sent": 4, "received": 0, "loss_rate": 1.0, "avg_ms": null, "max_ms": null, "min_ms": null, "raw_output": "（模拟数据）请求超时。"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "解析超时"},
+          {"domain": "www.qq.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "解析超时"}
+        ],
+        "http_check": []
+      }
+    },
+    {
+      "code": "S5",
+      "name": "公网可达但 DNS 解析失败",
+      "description": "公网 IP 能 ping 通，但两个白名单域名都解析失败。疑似本机 DNS 配置、DNS 服务器或代理/VPN 干扰。",
+      "expected_cause": "PUBLIC_OK_DNS_FAIL",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "192.168.1.100", "mask": "255.255.255.0", "gateway": "192.168.1.1", "dns": ["192.168.1.1"], "adapter": "WLAN", "connected": true, "valid": true, "raw_output": "（模拟数据）ipconfig /all 摘要：DNS 服务器 192.168.1.1"},
+        "gateway_ping": {"target": "192.168.1.1", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 2.8, "max_ms": 5.0, "min_ms": 1.0, "raw_output": "（模拟数据）来自 192.168.1.1 的回复：时间=3ms TTL=64"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 11.4, "max_ms": 16.0, "min_ms": 8.0, "raw_output": "（模拟数据）来自 223.5.5.5 的回复：时间=11ms TTL=116"},
+          {"target": "114.114.114.114", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 14.8, "max_ms": 20.0, "min_ms": 10.0, "raw_output": "（模拟数据）来自 114.114.114.114 的回复：时间=15ms TTL=87"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "getaddrinfo 失败或超时"},
+          {"domain": "www.qq.com", "success": false, "resolved_ip": "", "elapsed_ms": 3000.0, "reason": "getaddrinfo 失败或超时"}
+        ],
+        "http_check": []
+      }
+    },
+    {
+      "code": "S6",
+      "name": "公网高丢包高延迟",
+      "description": "公网可通但丢包 50%、平均延迟 380ms。疑似无线信号质量差、网络拥塞或后台程序占用带宽。",
+      "expected_cause": "HIGH_LOSS_LATENCY",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "192.168.1.100", "mask": "255.255.255.0", "gateway": "192.168.1.1", "dns": ["223.5.5.5"], "adapter": "WLAN", "connected": true, "valid": true, "raw_output": "（模拟数据）ipconfig /all 摘要：WLAN 已连接，信号 2 格"},
+        "gateway_ping": {"target": "192.168.1.1", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 4.5, "max_ms": 9.0, "min_ms": 2.0, "raw_output": "（模拟数据）来自 192.168.1.1 的回复：时间=4ms TTL=64"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": true, "sent": 4, "received": 2, "loss_rate": 0.5, "avg_ms": 380.0, "max_ms": 620.0, "min_ms": 150.0, "raw_output": "（模拟数据）来自 223.5.5.5 的回复：时间=380ms TTL=116；请求超时 ×2；丢失 = 2 (50% 丢失)"},
+          {"target": "114.114.114.114", "success": true, "sent": 4, "received": 2, "loss_rate": 0.5, "avg_ms": 410.0, "max_ms": 700.0, "min_ms": 180.0, "raw_output": "（模拟数据）来自 114.114.114.114 的回复：时间=410ms TTL=87；请求超时 ×2；丢失 = 2 (50% 丢失)"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": true, "resolved_ip": "39.156.66.10", "elapsed_ms": 260.0, "reason": ""},
+          {"domain": "www.qq.com", "success": true, "resolved_ip": "123.151.137.18", "elapsed_ms": 310.0, "reason": ""}
+        ],
+        "http_check": []
+      }
+    },
+    {
+      "code": "S7",
+      "name": "DNS 成功但 HTTP 超时",
+      "description": "域名能解析、公网能通，但访问白名单站点超时。疑似目标站、链路中间设备或浏览器/代理设置问题。本场景包含 HTTP 检测（真实模式默认关闭）。",
+      "expected_cause": "DNS_OK_HTTP_TIMEOUT",
+      "enabled": true,
+      "payload": {
+        "local_ip": {"ip": "192.168.1.100", "mask": "255.255.255.0", "gateway": "192.168.1.1", "dns": ["223.5.5.5"], "adapter": "WLAN", "connected": true, "valid": true, "raw_output": "（模拟数据）ipconfig /all 摘要：WLAN 已连接"},
+        "gateway_ping": {"target": "192.168.1.1", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 3.0, "max_ms": 5.0, "min_ms": 1.0, "raw_output": "（模拟数据）来自 192.168.1.1 的回复：时间=3ms TTL=64"},
+        "public_ping": [
+          {"target": "223.5.5.5", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 13.0, "max_ms": 18.0, "min_ms": 9.0, "raw_output": "（模拟数据）来自 223.5.5.5 的回复：时间=13ms TTL=116"},
+          {"target": "114.114.114.114", "success": true, "sent": 4, "received": 4, "loss_rate": 0.0, "avg_ms": 16.0, "max_ms": 22.0, "min_ms": 11.0, "raw_output": "（模拟数据）来自 114.114.114.114 的回复：时间=16ms TTL=87"}
+        ],
+        "dns_resolve": [
+          {"domain": "www.baidu.com", "success": true, "resolved_ip": "39.156.66.10", "elapsed_ms": 20.0, "reason": ""},
+          {"domain": "www.qq.com", "success": true, "resolved_ip": "123.151.137.18", "elapsed_ms": 24.0, "reason": ""}
+        ],
+        "http_check": [
+          {"url": "https://www.baidu.com", "success": false, "status_code": null, "elapsed_ms": 5000.0, "reason": "连接超时"},
+          {"url": "https://www.qq.com", "success": false, "status_code": null, "elapsed_ms": 5000.0, "reason": "连接超时"}
+        ]
+      }
+    }
+  ]
+}
