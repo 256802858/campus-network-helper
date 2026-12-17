@@ -38,16 +38,10 @@ if not defined PYEXE (
     if not errorlevel 1 set "PYEXE=py -3"
 )
 
-rem --- 4) local fallback interpreter (if present) ---
-if not defined PYEXE if exist "C:\Users\21431\.workbuddy\binaries\python\versions\3.13.12\python.exe" (
-    "C:\Users\21431\.workbuddy\binaries\python\versions\3.13.12\python.exe" -c "%DEPS%" >nul 2>nul
-    if not errorlevel 1 set "PYEXE=C:\Users\21431\.workbuddy\binaries\python\versions\3.13.12\python.exe"
-)
-
 if not defined PYEXE (
     echo [ERROR] No Python with required packages found.
-    echo         Run:  python -m pip install -r requirements.txt
-    echo         Then double-click this file again.
+    echo         Please double-click "安装依赖.cmd" first to install dependencies,
+    echo         then double-click this file again.
     echo.
     pause
     exit /b 1

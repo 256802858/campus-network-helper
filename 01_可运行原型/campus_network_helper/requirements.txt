@@ -18,7 +18,7 @@ Werkzeug>=3.0              # 密码哈希加盐（werkzeug.security），Flask �
 # psutil>=5.9              # 网卡/适配器信息增强；未安装时回退到 ipconfig + socket 解析
 # requests>=2.31           # HTTP 检测；未安装时回退到标准库 urllib.request
 #
-# 前端 Bootstrap 5 与 ECharts 均通过 CDN 引入（仅影响样式，断网时文字与功能仍在），
-# 不需要 npm、不需要任何构建工具。
+# 前端 Bootstrap 5 与 ECharts 已本地化在 static/vendor/，断网也能完整渲染，
+# 不需要 npm、不需要任何构建工具、不需要联网下载前端库。
 # 若个别第三方包在 Python 3.13 上编译失败，可改用 Python 3.11 / 3.12，
 # 或直接不装可选包 —— 项目会走标准库降级，核心功能不受影响。
