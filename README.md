@@ -33,6 +33,8 @@
 
 ## 快速开始
 
+> **运行前提**：使用者电脑需先安装 Python 3.11 ~ 3.13（安装时勾选 "Add Python to PATH"）。本仓库只含源码与脚本，不含 Python 解释器。
+
 ```bash
 cd 01_可运行原型/campus_network_helper
 pip install -r requirements.txt
