@@ -323,7 +323,7 @@ if __name__ == "__main__":
         print("  局域网访问 : http://%s:%d  （同宿舍 / 实验室多终端）" % (_lan_ip(), port))
     else:
         print("  局域网访问 : 设置环境变量 HOST=0.0.0.0 后重启即可开启")
-    print("  断网可用   : 是（Bootstrap/ECharts 走 CDN，仅影响外观，不影响功能）")
+    print("  断网可用   : 是（Bootstrap/ECharts 已本地化，断网也能完整渲染）")
     print("  已加载模块 : %s" % (", ".join(app.config["_LOADED_BLUEPRINTS"]) or "无（分阶段生成中）"))
     print("  待生成模块 : %s" % (", ".join(app.config["_PENDING_BLUEPRINTS"]) or "无"))
     print("  停止服务   : Ctrl + C")
